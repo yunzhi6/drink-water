@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>每日喝水记录</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #b2ebf2);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 40px 32px;
+      width: 340px;
+      text-align: center;
+      box-shadow: 0 8px 32px rgba(0,150,200,0.15);
+    }
+
+    h1 {
+      font-size: 22px;
+      color: #0288d1;
+      margin-bottom: 8px;
+    }
+
+    .date {
+      color: #90a4ae;
+      font-size: 14px;
+      margin-bottom: 32px;
+    }
+
+    .cup-wrap {
+      position: relative;
+      width: 120px;
+      height: 160px;
+      margin: 0 auto 28px;
+    }
+
+    .cup-bg {
+      width: 100%;
+      height: 100%;
+      border: 4px solid #0288d1;
+      border-top: none;
+      border-radius: 0 0 20px 20px;
+      position: relative;
+      overflow: hidden;
+      background: #f0f9ff;
+    }
+
+    .water {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(to top, #0288d1, #4fc3f7);
+      transition: height 0.6s ease;
+      border-radius: 0 0 16px 16px;
+    }
+
+    .cup-label {
+      position: absolute;
+      width: 100%;
+      text-align: center;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 22px;
+      font-weight: bold;
+      color: #0277bd;
+      z-index: 1;
+      text-shadow: 0 1px 2px rgba(255,255,255,0.8);
+    }
+
+    .amount {
+      font-size: 48px;
+      font-weight: bold;
+      color: #0288d1;
+      line-height: 1;
+    }
+
+    .unit {
+      font-size: 18px;
+      color: #90a4ae;
+      margin-bottom: 8px;
+    }
+
+    .goal-text {
+      font-size: 13px;
+      color: #b0bec5;
+      margin-bottom: 28px;
+    }
+
+    .goal-text span {
+      color: #0288d1;
+      font-weight: bold;
+    }
+
+    .btn-add {
+      width: 100%;
+      padding: 16px;
+      font-size: 18px;
+      background: linear-gradient(135deg, #0288d1, #4fc3f7);
+      color: white;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: bold;
+      letter-spacing: 2px;
+      transition: transform 0.1s, box-shadow 0.1s;
+      box-shadow: 0 4px 16px rgba(2,136,209,0.3);
+      margin-bottom: 12px;
+    }
+
+    .btn-add:active {
+      transform: scale(0.97);
+      box-shadow: 0 2px 8px rgba(2,136,209,0.2);
+    }
+
+    .btn-reset {
+      width: 100%;
+      padding: 10px;
+      font-size: 14px;
+      background: none;
+      color: #b0bec5;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .btn-reset:hover { color: #ef5350; border-color: #ef5350; }
+
+    .history {
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    .history h3 {
+      font-size: 13px;
+      color: #90a4ae;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .log-list {
+      list-style: none;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+
+    .log-list li {
+      font-size: 13px;
+      color: #607d8b;
+      padding: 4px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .log-list li span { color: #0288d1; }
+
+    .toast {
+      position: fixed;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #0288d1;
+      color: white;
+      padding: 10px 24px;
+      border-radius: 20px;
+      font-size: 15px;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>💧 每日喝水记录</h1>
+  <div class="date" id="dateText"></div>
+
+  <div class="cup-wrap">
+    <div class="cup-bg">
+      <div class="water" id="water" style="height:0%"></div>
+      <div class="cup-label" id="percent">0%</div>
+    </div>
+  </div>
+
+  <div class="amount" id="amount">0</div>
+  <div class="unit">ml</div>
+  <div class="goal-text">今日目标：<span id="goalText">2000</span> ml</div>
+
+  <button class="btn-add" onclick="drink()">＋ 200ml 喝水</button>
+  <button class="btn-reset" onclick="reset()">重置今日记录</button>
+
+  <div class="history">
+    <h3>今日记录</h3>
+    <ul class="log-list" id="logList">
+      <li style="color:#ccc; font-size:12px;">暂无记录</li>
+    </ul>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const GOAL = 2000;
+  const STEP = 200;
+  const TODAY = new Date().toLocaleDateString('zh-CN');
+
+  function getState() {
+    const saved = localStorage.getItem('water_' + TODAY);
+    return saved ? JSON.parse(saved) : { total: 0, logs: [] };
+  }
+
+  function saveState(state) {
+    localStorage.setItem('water_' + TODAY, JSON.stringify(state));
+  }
+
+  function render(state) {
+    const pct = Math.min(100, Math.round(state.total / GOAL * 100));
+    document.getElementById('amount').textContent = state.total;
+    document.getElementById('water').style.height = pct + '%';
+    document.getElementById('percent').textContent = pct + '%';
+
+    const logList = document.getElementById('logList');
+    if (state.logs.length === 0) {
+      logList.innerHTML = '<li style="color:#ccc;font-size:12px;">暂无记录</li>';
+    } else {
+      logList.innerHTML = state.logs.slice().reverse()
+        .map(l => `<li><span>+${l.amount}ml</span><span>${l.time}</span></li>`)
+        .join('');
+    }
+  }
+
+  function drink() {
+    const state = getState();
+    state.total += STEP;
+    const now = new Date();
+    const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+    state.logs.push({ amount: STEP, time });
+    saveState(state);
+    render(state);
+
+    if (state.total >= GOAL) {
+      showToast('🎉 恭喜！今日饮水目标达成！');
+    } else {
+      showToast(`已喝 ${state.total}ml，还差 ${GOAL - state.total}ml`);
+    }
+  }
+
+  function reset() {
+    if (!confirm('确定要重置今日喝水记录吗？')) return;
+    const state = { total: 0, logs: [] };
+    saveState(state);
+    render(state);
+    showToast('记录已重置');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  document.getElementById('dateText').textContent = TODAY;
+  document.getElementById('goalText').textContent = GOAL;
+  render(getState());
+</script>
+</body>
+</html>
